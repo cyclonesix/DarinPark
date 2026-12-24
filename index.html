@@ -294,8 +294,8 @@ function sched(){if(ac.state!=='running')return;while(nextT<ac.currentTime+.6){c
 const wake=()=>{const r=ac.resume();r&&r.catch&&r.catch(()=>{})};
 const amp=()=>(vol/5)**1.6;
 function music(){if(ac)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
- try{ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.gain.value=amp();out.connect(ac.destination);fxg=ac.createGain();fxg.gain.value=fxv*.1;fxg.connect(out);if(!muted)wake();
- track.then(buf=>{if(buf){semi=+C.effectTune||0;const n=ac.createBufferSource(),f=ac.createGain();n.buffer=buf;n.loop=true;if(Array.isArray(C.loop)&&C.loop[1]<=buf.duration){n.loopStart=C.loop[0];n.loopEnd=C.loop[1]}f.gain.setValueAtTime(0,ac.currentTime);f.gain.linearRampToValueAtTime(1.2,ac.currentTime+.6);n.connect(f).connect(out);n.start()}
+ try{ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.gain.value=amp();out.connect(ac.destination);fxg=ac.createGain();fxg.gain.value=fxv*.062;fxg.connect(out);if(!muted)wake();
+ track.then(buf=>{if(buf){semi=+C.effectTune||0;const n=ac.createBufferSource(),f=ac.createGain();n.buffer=buf;n.loop=true;if(Array.isArray(C.loop)&&C.loop[1]<=buf.duration){n.loopStart=C.loop[0];n.loopEnd=C.loop[1]}f.gain.setValueAtTime(0,ac.currentTime);f.gain.linearRampToValueAtTime(1,ac.currentTime+.6);n.connect(f).connect(out);n.start()}
   else{nextT=ac.currentTime+.6;setInterval(sched,150)}})}catch(e){}}
 const hush=()=>{if(ac)muted||document.hidden?ac.suspend():wake()};
 function setv(v,m){vol=Math.max(0,Math.min(5,v));muted=m||!vol;$('snd').classList.toggle('off',muted);$('lv').firstChild.style.width=(muted?0:vol*20)+'%';$('snd').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง');if(out)out.gain.setTargetAtTime(amp(),ac.currentTime,.05);hush()}
