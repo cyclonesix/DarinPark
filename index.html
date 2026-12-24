@@ -61,7 +61,7 @@ h1 span{display:inline-block}
 #s1.done{transition:opacity .6s .75s,visibility 0s 1.4s}
 </style>
 <section class="scene on" id="s0">
-  <h1><span>พร้อมรึยัง</span> <span id="n0"></span></h1><p class="sub">เปิดเสียงไว้ด้วยนะ มีเพลงให้ฟัง</p>
+  <h1><span>พร้อมรึยัง</span> <span id="n0"></span></h1><p class="sub">เปิดเสียงไว้ด้วยนะ แล้วแตะตรงไหนก็ได้</p>
   <svg id="disc" viewBox="0 0 220 220" aria-hidden="true"><circle cx="110" cy="110" r="106" fill="#241029"/><g fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.500"><circle cx="110" cy="110" r="94"/><circle cx="110" cy="110" r="82"/><circle cx="110" cy="110" r="70"/><circle cx="110" cy="110" r="58"/></g><path d="M110 110 62 18a104 104 0 0 1 48-12zM110 110l48 92a104 104 0 0 1-48 12z" fill="#fff" opacity=".1"/><circle cx="110" cy="110" r="44" fill="#b3264a"/><path d="M110 138c-32-21-25-46-9-44 6 1 8 7 9 10 1-3 3-9 9-10 16-2 23 23-9 44z" fill="#ffd0d8"/><circle cx="110" cy="113" r="5" fill="#241029"/></svg>
   <button class="main" id="start">พร้อมแล้ว</button>
 </section>
@@ -291,15 +291,18 @@ const ding=(n,t,v)=>{if(fxv)pluck(hz(n)*2**(semi/12),t,v,fxg)};
 function pluck(f,t,v,to=out){for(const[m,k,d]of[[1,1,2.4],[2,.28,1.2],[4.02,.12,.5]]){const o=ac.createOscillator(),e=ac.createGain();o.frequency.value=f*m;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(v*k,t+.006);e.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(e).connect(to);o.start(t);o.stop(t+d+.05)}}
 function chime(v=.09){if(ac&&!muted&&ac.state==='running')['C5','E5','G5','C6'].forEach((n,i)=>ding(n,ac.currentTime+.02+i*.07,v))}
 function sched(){if(ac.state!=='running')return;while(nextT<ac.currentTime+.6){const[t,n,v]=ev[idx],at=nextT;pluck(hz(n),Math.max(at,ac.currentTime),v);idx++;if(idx>=ev.length){idx=0;nextT=at+(74-t)*Q}else nextT=at+(ev[idx][0]-t)*Q}}
+const wake=()=>{const r=ac.resume();r&&r.catch&&r.catch(()=>{})};
 const amp=()=>(vol/5)**1.6;
 function music(){if(ac)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
- try{ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.gain.value=amp();out.connect(ac.destination);fxg=ac.createGain();fxg.gain.value=fxv*.1;fxg.connect(out);muted?ac.suspend():ac.resume();
- track.then(buf=>{if(buf){semi=+C.effectTune||0;const n=ac.createBufferSource(),f=ac.createGain();n.buffer=buf;n.loop=true;if(Array.isArray(C.loop)&&C.loop[1]<=buf.duration){n.loopStart=C.loop[0];n.loopEnd=C.loop[1]}f.gain.setValueAtTime(0,ac.currentTime);f.gain.linearRampToValueAtTime(.8,ac.currentTime+.6);n.connect(f).connect(out);n.start()}
+ try{ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.gain.value=amp();out.connect(ac.destination);fxg=ac.createGain();fxg.gain.value=fxv*.1;fxg.connect(out);if(!muted)wake();
+ track.then(buf=>{if(buf){semi=+C.effectTune||0;const n=ac.createBufferSource(),f=ac.createGain();n.buffer=buf;n.loop=true;if(Array.isArray(C.loop)&&C.loop[1]<=buf.duration){n.loopStart=C.loop[0];n.loopEnd=C.loop[1]}f.gain.setValueAtTime(0,ac.currentTime);f.gain.linearRampToValueAtTime(1.2,ac.currentTime+.6);n.connect(f).connect(out);n.start()}
   else{nextT=ac.currentTime+.6;setInterval(sched,150)}})}catch(e){}}
-const hush=()=>{if(ac)muted||document.hidden?ac.suspend():ac.resume()};
+const hush=()=>{if(ac)muted||document.hidden?ac.suspend():wake()};
 function setv(v,m){vol=Math.max(0,Math.min(5,v));muted=m||!vol;$('snd').classList.toggle('off',muted);$('lv').firstChild.style.width=(muted?0:vol*20)+'%';$('snd').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง');if(out)out.gain.setTargetAtTime(amp(),ac.currentTime,.05);hush()}
 $('snd').onclick=()=>setv(vol||3,!muted);$('vu').onclick=()=>{setv(muted?Math.max(1,vol):vol+1,false);music()};$('vd').onclick=()=>setv(vol-1,muted);setv(vol,false);
-$('start').onclick=$('disc').onclick=()=>{music();show('s1')};document.addEventListener('visibilitychange',hush);
+$('s0').onclick=()=>{music();show('s1')};
+// ลองเล่นเพลงทันทีที่เปิดหน้า ถ้าเบราว์เซอร์ไม่ยอม (iPhone) เพลงจะเริ่มตอนแตะจอครั้งแรก ตรงไหนก็ได้
+music();for(const n of['pointerup','touchend','click','keydown'])document.addEventListener(n,()=>{if(ac&&!muted&&!document.hidden&&ac.state!=='running')wake()},{capture:true,passive:true});document.addEventListener('visibilitychange',hush);
 
 // ── ลำดับเรื่อง ──
 let step=0,busy=false,hugs=0;const S=$('globe'),L=$('go');
